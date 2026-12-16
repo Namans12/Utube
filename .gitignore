@@ -25,3 +25,7 @@ __pycache__/
 *.png
 Thumbs.db
 desktop.ini
+build/
+dist/
+.ruff_cache/
+*.spec
