@@ -23,6 +23,9 @@ __pycache__/
 *.webp
 *.jpg
 *.png
+!brand.png
+!checked.png
+!unchecked.png
 Thumbs.db
 desktop.ini
 build/

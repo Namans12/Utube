@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import tempfile
 import time
@@ -20,6 +21,20 @@ MIB = 1024**2
 STEP = 4 * MIB
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 DASH = "—"
+
+
+TOOLS = Path(sys._MEIPASS) / "tools" if getattr(sys, "frozen", False) else None
+
+
+def tool(name):
+    """The portable build uses only the bundled, version-matched helpers."""
+    location = TOOLS / (name + ".exe") if TOOLS else shutil.which(name)
+    if not location or not Path(location).is_file():
+        raise FileNotFoundError(
+            f"Missing {name}. "
+            + ("Download a fresh copy of UTube.exe." if TOOLS else "Check your PATH.")
+        )
+    return str(location)
 
 
 def youtube_url(text):
@@ -125,7 +140,8 @@ def opts():
         no_warnings=True,
         noprogress=True,
         noplaylist=True,
-        js_runtimes={"node": {}},
+        js_runtimes={"node": {"path": tool("node")}},
+        **({"ffmpeg_location": str(TOOLS)} if TOOLS else {}),
         socket_timeout=20,
         retries=5,
         fragment_retries=5,
@@ -288,7 +304,7 @@ def verify(path, v, has_audio, duration):
     data = json.loads(
         subprocess.check_output(
             [
-                "ffprobe",
+                tool("ffprobe"),
                 "-v",
                 "error",
                 "-show_entries",
@@ -333,8 +349,7 @@ def save(info, v, a, silent, folder, stop, progress):
     if not v and not a:
         raise ValueError("Choose at least one track.")
     for exe in ("ffmpeg", "ffprobe"):
-        if not shutil.which(exe):
-            raise RuntimeError(exe + " is missing from PATH.")
+        tool(exe)
     folder.mkdir(parents=True, exist_ok=True)
     final = folder / filename(info, v, a, silent)
     if len(str(final).encode("utf-16-le")) // 2 >= 255:
@@ -395,7 +410,7 @@ def save(info, v, a, silent, folder, stop, progress):
         progress("Saving and verifying tracks", 0, None, 0)
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             output = Path(tmp) / ("output" + final.suffix)
-            cmd = ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n"]
+            cmd = [tool("ffmpeg"), "-nostdin", "-v", "error", "-xerror", "-n"]
             for path in tracks:
                 cmd.extend(["-i", str(path)])
             if v:

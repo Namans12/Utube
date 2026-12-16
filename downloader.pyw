@@ -10,13 +10,19 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if not getattr(sys, "frozen", False):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     import streams as s
     import batch
-    from picker import App, DATA, BG, BLUE, LINE, MUTED, NAVY, WHITE, button, configure, label, px
+    from picker import App, DATA, BG, BLUE, INK, LINE, MUTED, NAVY, brand, button, configure, label, px
 except Exception as exc:
-    messagebox.showerror("YouTube Downloader", str(exc) + "\nRun setup.cmd with Python 3.14 installed.")
+    hint = (
+        "Download a fresh copy of UTube.exe."
+        if getattr(sys, "frozen", False)
+        else "Run setup.cmd with Python 3.14 installed."
+    )
+    messagebox.showerror("UTube", f"{exc}\n{hint}")
     raise
 
 
@@ -42,12 +48,12 @@ class Manager:
         self.expand = tk.BooleanVar(value=False)
         self.profile = tk.StringVar(value=batch.PROFILES[0])
 
-        top = tk.Frame(root, bg=NAVY, padx=px(18), pady=px(8))
+        top = tk.Frame(root, bg=NAVY, padx=px(20), pady=px(8 if compact else 12))
         top.pack(fill="x")
-        label(top, "YouTube Downloader", 15, True, WHITE).pack(side="left")
+        brand(top)
         self.single = button(top, "Single video", lambda: self.picker(None))
         self.single.pack(side="right")
-        body = tk.Frame(root, bg=BG, padx=px(16), pady=px(8))
+        body = tk.Frame(root, bg=BG, padx=px(20), pady=px(9 if compact else 14))
         body.pack(fill="both", expand=True)
 
         def row(pady=4):
@@ -58,19 +64,24 @@ class Manager:
         heading = row(2)
         label(heading, "Video and playlist links", 11, True).pack(side="left")
         ttk.Checkbutton(
-            heading, text="Expand video links that include a playlist", variable=self.expand
+            heading,
+            text="Include the full playlist with video links",
+            variable=self.expand,
+            style="UTube.TCheckbutton",
         ).pack(side="right")
         entry = row()
         tools = tk.Frame(entry, bg=BG)
-        tools.pack(side="right", padx=(px(8), 0))
+        tools.pack(side="right", fill="y", padx=(px(12), 0))
         self.paste = button(tools, "Paste links", self.paste_links)
-        self.paste.pack(fill="x")
+        self.paste.pack(fill="both", expand=True)
         self.add = button(tools, "Add to queue", self.import_links, True)
-        self.add.pack(fill="x", pady=(px(4), 0))
+        self.add.pack(fill="both", expand=True, pady=(px(8), 0))
         self.text = tk.Text(
             entry,
             height=3 if compact else 4,
-            wrap="none",
+            wrap="char",
+            foreground=INK,
+            insertbackground=BLUE,
             font=("Segoe UI", 10),
             padx=px(8),
             pady=px(6),
@@ -84,21 +95,23 @@ class Manager:
         scroll.pack(side="right", fill="y")
         self.text.configure(yscrollcommand=scroll.set)
         self.text.pack(fill="both", expand=True)
-        settings = row()
-        label(settings, "Quality ", 10, True).pack(side="left")
+        settings = row(5 if compact else 9)
+        label(settings, "Quality", 10, True).pack(side="left", padx=(0, px(9)))
         self.quality = ttk.Combobox(
             settings, textvariable=self.profile, values=batch.PROFILES, width=16, state="readonly"
         )
         self.quality.pack(side="left")
-        button(settings, "Apply to selected", self.set_quality).pack(side="left", padx=px(6))
-        button(settings, "Save to…", self.choose_folder).pack(side="left")
+        self.quality.bind("<<ComboboxSelected>>", lambda _: self.quality.selection_clear())
+        button(settings, "Apply to selected", self.set_quality).pack(side="left", padx=(px(8), px(15)))
+        tk.Frame(settings, width=px(1), bg=LINE).pack(side="left", fill="y", pady=px(5))
+        button(settings, "Save to…", self.choose_folder).pack(side="left", padx=(px(15), 0))
         self.where = label(settings, str(self.folder), 9, color=MUTED, width=1)
-        self.where.pack(side="left", fill="x", expand=True, padx=px(6))
+        self.where.pack(side="left", fill="x", expand=True, padx=px(10))
         button(settings, "Open folder", self.open_folder).pack(side="right")
-        counts = row(2)
+        counts = row(3 if compact else 6)
         self.count = label(counts, "", 11, True)
         self.count.pack(side="left")
-        label(counts, "Double-click a video to choose exact tracks", 9, color=MUTED).pack(side="right")
+        label(counts, "Double-click a video to choose its formats", 9, color=MUTED).pack(side="right")
         bottom = tk.Frame(body, bg=BG)
         bottom.pack(side="bottom", fill="x")
         grid = tk.Frame(body, bg=LINE, padx=1, pady=1)
@@ -106,7 +119,7 @@ class Manager:
         specs = [
             ("#", 42),
             ("Video", 315),
-            ("Quality / formats", 234),
+            ("Quality and formats", 234),
             ("Size", 95),
             ("Status", 108),
             ("Progress", 135),
@@ -138,7 +151,7 @@ class Manager:
         self.tree.bind("<<TreeviewSelect>>", lambda _: self.details())
         self.tree.bind("<Delete>", lambda _: self.remove())
         actions = tk.Frame(bottom, bg=BG)
-        actions.pack(fill="x", pady=px(6))
+        actions.pack(fill="x", pady=(px(7 if compact else 12), px(5 if compact else 8)))
         for title, fn in [
             ("Formats…", self.edit),
             ("Move up", lambda: self.move(-1)),
@@ -146,13 +159,17 @@ class Manager:
             ("Pause", self.pause),
             ("Resume / retry", self.retry),
             ("Remove", self.remove),
-            ("Clear done", self.clear),
         ]:
-            button(actions, title, fn).pack(side="left", padx=(0, px(4)))
+            if title in ("Move up", "Pause", "Remove"):
+                tk.Frame(actions, width=px(1), bg=LINE).pack(
+                    side="left", fill="y", pady=px(5), padx=(px(3), px(10))
+                )
+            button(actions, title, fn).pack(side="left", padx=(0, px(7)))
+        button(actions, "Clear done", self.clear).pack(side="right")
         self.detail = label(bottom, "", 9, color=MUTED, width=1)
         self.detail.pack(fill="x")
         controls = tk.Frame(bottom, bg=BG)
-        controls.pack(fill="x", pady=(px(5), px(3)))
+        controls.pack(fill="x", pady=(px(5 if compact else 8), px(6)))
         self.run_btn = button(controls, "Start queue", self.toggle, True)
         self.run_btn.pack(side="right", padx=(px(8), 0))
         self.current = label(controls, "Ready", 10, True, BLUE, width=1)
@@ -208,8 +225,12 @@ class Manager:
         if focus:
             self.tree.yview_moveto(view)
         self.count.config(
-            text=f"Queue  ·  {len(self.jobs)} videos     {sum(j.state == 'Done' for j in self.jobs)} done"
-            f"     {sum(j.state == 'Failed' for j in self.jobs)} failed"
+            text=f"Queue  ·  {len(self.jobs)} {'video' if len(self.jobs) == 1 else 'videos'}"
+            + (
+                f"  ·  {sum(j.state == 'Done' for j in self.jobs)} done  ·  {sum(j.state == 'Failed' for j in self.jobs)} failed"
+                if self.jobs
+                else ""
+            )
         )
         self.run_btn.config(
             text="Pause queue" if self.running else "Start queue",
@@ -225,7 +246,7 @@ class Manager:
             self.detail.config(text=j.detail or j.output or f"{j.title}    •    {j.folder}")
         else:
             self.detail.config(
-                text=f"{len(rows)} selected   ·   Use Ctrl or Shift to select multiple videos."
+                text=f"{len(rows)} selected" if rows else "Use Ctrl or Shift to select multiple videos."
             )
 
     def paste_links(self):
@@ -578,15 +599,20 @@ if __name__ == "__main__":
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
     except Exception:
         pass
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("UTube.Windows")
     main = tk.Tk()
     main.withdraw()
+    if sys.argv[1:2] == ["--self-test"]:
+        from diagnostics import check
+
+        sys.exit(check(main, Manager, sys.argv[2:]))
     try:
         DATA.mkdir(parents=True, exist_ok=True)
         with (DATA / "queue.lock").open("a+b") as handle:
             try:
                 msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
             except OSError:
-                messagebox.showinfo("YouTube Downloader", "The download queue is already open.")
+                messagebox.showinfo("UTube", "The download queue is already open.")
             else:
                 Manager(main)
                 main.deiconify()

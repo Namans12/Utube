@@ -18,12 +18,12 @@ def px(value):
     return round(value * SCALE)
 
 
-NAVY = "#13243c"
-BLUE = "#1658cf"
-BG = "#f3f6fa"
+NAVY = "#112440"
+BLUE = "#2159cf"
+BG = "#f5f7fb"
 INK = "#182b44"
-MUTED = "#50617a"
-LINE = "#d9e1ec"
+MUTED = "#526681"
+LINE = "#cbd6e6"
 WHITE = "#ffffff"
 MODES = ("Video + audio", "Video only", "Audio only")
 DATA = Path(os.environ["LOCALAPPDATA"]) / "Utube"
@@ -40,6 +40,15 @@ def label(parent, text="", size=10, bold=False, color=INK, **kw):
         anchor="w",
         **kw,
     )
+
+
+def brand(parent):
+    badge = tk.PhotoImage(master=parent, file=str(Path(__file__).with_name("brand.png")))
+    logo = badge.subsample(max(1, round(badge.width() / px(30))))
+    mark = label(parent, "", image=logo, padx=0)
+    mark.image = logo
+    mark.pack(side="left")
+    label(parent, "UTube", 16, True, WHITE).pack(side="left", padx=(px(7), 0))
 
 
 def button(parent, text, command, primary=False):
@@ -158,8 +167,11 @@ class Grid:
 def configure(root):
     global SCALE
     SCALE = max(1.0, round(root.winfo_fpixels("1i") / 96, 2))
-    root.title("YouTube Downloader")
+    root.title("UTube")
     root.configure(bg=BG)
+    icon = Path(__file__).with_name("UTube.ico")
+    if icon.is_file():
+        root.iconbitmap(str(icon))
     sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
     SCALE = min(SCALE, sw / 925, sh / 720)
     root.tk.call("tk", "scaling", 4 * SCALE / 3)
@@ -167,18 +179,94 @@ def configure(root):
     root.minsize(min(px(880), sw - px(36)), min(px(640), sh - px(85)))
     compact = sh < px(900)
     style = ttk.Style(root)
-    style.theme_use("clam")
+    if style.theme_use() != "clam":
+        style.theme_use("clam")
+    root.option_add("*TCombobox*Listbox.font", ("Segoe UI", 10))
+    for widget in ("TCheckbutton", "TRadiobutton"):
+        style.configure(
+            widget,
+            background=BG,
+            foreground=INK,
+            indicatorcolor=WHITE,
+            indicatormargin=(0, 0, px(8), 0),
+            indicatorsize=px(15),
+            indicatorbackground=WHITE,
+            indicatorforeground=BLUE,
+            padding=(0, px(3)),
+            focuscolor=LINE,
+        )
+        style.map(
+            widget,
+            background=[("active", BG)],
+            foreground=[("active", BLUE)],
+            indicatorcolor=[("selected", "#dceaff"), ("!selected", WHITE)],
+        )
+    if "UTube.indicator" not in style.element_names():
+        images = []
+        for asset in ("unchecked.png", "checked.png"):
+            raw = tk.PhotoImage(master=root, file=str(Path(__file__).with_name(asset)))
+            images.append(raw.subsample(max(1, round(raw.width() / px(16)))))
+        root.checkbox_images = images
+        style.element_create("UTube.indicator", "image", images[0], ("selected", images[1]))
+        style.layout(
+            "UTube.TCheckbutton",
+            [
+                ("UTube.indicator", {"side": "left", "sticky": "w"}),
+                (
+                    "Checkbutton.focus",
+                    {
+                        "side": "left",
+                        "children": [
+                            (
+                                "Checkbutton.padding",
+                                {"children": [("Checkbutton.label", {"sticky": "nswe"})]},
+                            )
+                        ],
+                    },
+                ),
+            ],
+        )
+    style.configure("UTube.TCheckbutton", padding=(px(7), px(3), 0, px(3)))
+    style.configure(
+        "TCombobox",
+        arrowsize=px(14),
+        padding=(px(8), px(6)),
+        bordercolor=LINE,
+        arrowcolor=MUTED,
+        background=WHITE,
+    )
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", WHITE)],
+        selectbackground=[("readonly", WHITE)],
+        selectforeground=[("readonly", INK)],
+    )
+    style.configure(
+        "Vertical.TScrollbar",
+        arrowsize=px(13),
+        gripcount=0,
+        background="#ced9e8",
+        borderwidth=0,
+        troughcolor="#f1f5fa",
+        arrowcolor=MUTED,
+    )
     style.configure(".", font=("Segoe UI", 10), background=BG, foreground=INK)
     style.configure(
         "TButton",
         font=("Segoe UI Semibold", 10),
-        padding=(px(11), px(6)),
+        padding=(px(12), px(6 if compact else 7)),
+        width=0,
         background=WHITE,
         bordercolor=LINE,
         lightcolor=WHITE,
         darkcolor=WHITE,
     )
-    style.map("TButton", background=[("active", "#e5eefb")])
+    style.map(
+        "TButton",
+        background=[("pressed", "#dceafa"), ("active", "#e9f1fc")],
+        bordercolor=[("active", "#a6bbdd")],
+        foreground=[("disabled", "#71819a")],
+    )
     style.configure(
         "Blue.TButton",
         background=BLUE,
@@ -194,7 +282,7 @@ def configure(root):
     )
     style.configure(
         "Treeview",
-        rowheight=px(25 if compact else 29),
+        rowheight=px(27 if compact else 32),
         font=("Segoe UI", 10),
         background=WHITE,
         fieldbackground=WHITE,
@@ -203,14 +291,16 @@ def configure(root):
     style.configure(
         "Treeview.Heading",
         font=("Segoe UI Semibold", 9),
-        padding=(1, px(5)),
-        background="#e7edf6",
+        padding=(px(3), px(6 if compact else 8)),
+        background="#e6edf7",
         borderwidth=0,
         foreground="#3a516e",
     )
     style.map("Treeview", background=[("selected", "#c9e0ff")], foreground=[("selected", "#06367d")])
     style.configure("TEntry", fieldbackground=WHITE, padding=px(7))
-    style.configure("Horizontal.TProgressbar", background=BLUE, troughcolor="#dee6f2", borderwidth=0)
+    style.configure(
+        "Horizontal.TProgressbar", background=BLUE, troughcolor="#dfe7f2", borderwidth=0, thickness=px(6)
+    )
     return compact
 
 
@@ -235,11 +325,9 @@ class App:
             pass
         top = tk.Frame(root, bg=NAVY, padx=px(20), pady=px(6 if self.compact else 11))
         top.pack(fill="x")
-        label(top, "YouTube Downloader", 15, True, WHITE).pack(side="left")
-        label(top, "8 parallel connections   /   Original quality", 10, color="#c5d6f0").pack(
-            side="right"
-        )
-        body = tk.Frame(root, bg=BG, padx=px(18), pady=px(7 if self.compact else 12))
+        brand(top)
+        label(top, "Up to 8 connections   ·   Original quality", 10, color="#c5d6f0").pack(side="right")
+        body = tk.Frame(root, bg=BG, padx=px(20), pady=px(9 if self.compact else 16))
         body.pack(fill="both", expand=True)
         row = tk.Frame(body, bg=BG)
         row.pack(fill="x")
@@ -247,7 +335,7 @@ class App:
         self.entry.pack(side="left", fill="x", expand=True)
         self.entry.bind("<Return>", lambda e: self.scan())
         self.paste = button(row, "Paste link", self.paste_link)
-        self.paste.pack(side="left", padx=px(7))
+        self.paste.pack(side="left", padx=px(8))
         self.scan_btn = button(row, "Show formats", self.scan, True)
         self.scan_btn.pack(side="left")
         meta = tk.Frame(body, bg=BG, pady=px(4 if self.compact else 8))
@@ -267,28 +355,28 @@ class App:
             b = ttk.Radiobutton(modes, text=text, variable=self.mode, value=text, command=self.refresh)
             b.pack(side="left", padx=(0, px(14)))
             self.radios.append(b)
-        label(modes, "~ Estimated size     •     Bitrates in kbps", 9, color=MUTED).pack(side="right")
+        label(modes, "~ Estimated size    ·    Bitrate in kbps", 9, color=MUTED).pack(side="right")
         foot = tk.Frame(body, bg=BG)
         foot.pack(side="bottom", fill="x")
         self.summary = label(foot, "No format selected", 11, True, BLUE, width=1)
-        self.summary.pack(fill="x", pady=(7, 0))
+        self.summary.pack(fill="x", pady=(px(6 if self.compact else 10), 0))
         self.name = label(foot, "Choose your save folder below.", 9, color=MUTED, width=1)
-        self.name.pack(fill="x", pady=(0, 5))
+        self.name.pack(fill="x", pady=(0, px(5 if self.compact else 9)))
         actions = tk.Frame(foot, bg=BG)
         actions.pack(fill="x")
         self.choose = button(actions, "Save to…", self.change_folder)
         self.choose.pack(side="left")
         self.where = label(actions, str(self.folder), 9, color=MUTED, width=1)
-        self.where.pack(side="left", fill="x", expand=True, padx=8)
+        self.where.pack(side="left", fill="x", expand=True, padx=px(9))
         button(actions, "Open folder", self.open_folder).pack(side="left")
         self.resume_btn = button(actions, "Resume…", self.pick_job)
-        self.resume_btn.pack(side="left", padx=(px(7), 0))
+        self.resume_btn.pack(side="left", padx=(px(8), 0))
         self.pause = button(actions, "Pause", self.pause_work)
-        self.pause.pack(side="left", padx=px(7))
+        self.pause.pack(side="left", padx=px(8))
         self.go = button(actions, "Download", self.start, True)
         self.go.pack(side="left")
         self.bar = ttk.Progressbar(foot, maximum=100, length=100)
-        self.bar.pack(fill="x", pady=(9, 3), ipady=0)
+        self.bar.pack(fill="x", pady=(px(10), px(4)), ipady=0)
         self.status = label(foot, "Ready", 9, color=MUTED, width=1)
         self.status.pack(fill="x")
         self.panes = tk.PanedWindow(
@@ -298,7 +386,7 @@ class App:
         self.vbox = tk.Frame(self.panes, bg=BG)
         self.abox = tk.Frame(self.panes, bg=BG)
         self.vtitle = label(self.vbox, "Video", 10, True)
-        self.vtitle.pack(fill="x", pady=(4, 3))
+        self.vtitle.pack(fill="x", pady=(px(4), px(5)))
         self.v = Grid(
             self.vbox,
             [
@@ -316,7 +404,7 @@ class App:
             self.refresh,
         )
         self.atitle = label(self.abox, "Audio", 10, True)
-        self.atitle.pack(fill="x", pady=(4, 3))
+        self.atitle.pack(fill="x", pady=(px(4), px(5)))
         self.a = Grid(
             self.abox,
             [
@@ -339,7 +427,7 @@ class App:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.timer = root.after(80, self.poll)
         if job:
-            root.title("Choose formats")
+            root.title("UTube  ·  Choose formats")
             self.folder = Path(job.folder)
             self.where.config(text=job.folder)
             self.link.set(job.url)
@@ -475,20 +563,16 @@ class App:
             self.vtitle.config(
                 text=f"Video  ({len(self.v.rows)})"
                 + (
-                    "      Audio will be removed"
+                    "   ·   Sound will be removed"
                     if silent
-                    else "      Separate = choose an audio track below"
+                    else "   ·   For separate audio, choose a track below"
                     if need
-                    else "      This format includes audio"
+                    else "   ·   Includes audio"
                 )
             )
             self.atitle.config(
                 text=f"Audio  ({len(self.a.rows)})"
-                + (
-                    "      Select a track to pair with your video"
-                    if show_v
-                    else "      Save just this audio track"
-                )
+                + ("   ·   Choose a track for your video" if show_v else "   ·   Save only this track")
             )
         valid = self.info and (not show_v or v) and (not need or a)
         if valid:
@@ -668,7 +752,7 @@ class App:
                 self.status.config(
                     text="Stopped. Refresh formats and retry the same selection to resume."
                 )
-                messagebox.showerror("YouTube Downloader", re.sub(r"https?://\S+", "[link]", data)[:750])
+                messagebox.showerror("UTube", re.sub(r"https?://\S+", "[link]", data)[:750])
         if self.root.winfo_exists():
             self.timer = self.root.after(90, self.poll)
 
