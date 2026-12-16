@@ -55,8 +55,8 @@ def notices():
                 docs.append((f"{pkg} {dist.version} / {file.name}", Path(dist.locate_file(file))))
     with (DIST / "THIRD-PARTY-NOTICES.txt").open("w", encoding="utf-8") as out:
         out.write(
-            "UTube 1.0.0 for Windows\nThird-party software notices\n"
-            "FFmpeg source and build instructions: https://github.com/Namans12/Utube/releases/tag/v1.0.0\n"
+            "UTube 1.0.1 for Windows\nThird-party software notices\n"
+            "FFmpeg source and build instructions: https://github.com/Namans12/Utube/releases/tag/v1.0.1\n"
             "The FFmpeg command-line programs run as separate processes.\n"
         )
         for name, path in docs:

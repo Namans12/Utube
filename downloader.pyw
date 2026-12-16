@@ -46,7 +46,7 @@ class Manager:
         self.stop = threading.Event()
         self.cancel_import = threading.Event()
         self.expand = tk.BooleanVar(value=False)
-        self.profile = tk.StringVar(value=batch.PROFILES[0])
+        self.profile = tk.StringVar(value=batch.DEFAULT_PROFILE)
 
         top = tk.Frame(root, bg=NAVY, padx=px(20), pady=px(8 if compact else 12))
         top.pack(fill="x")

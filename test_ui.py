@@ -3,6 +3,7 @@ import time
 import runpy
 import ctypes
 import tkinter as tk
+from tkinter import ttk
 import unittest
 from unittest.mock import patch
 import batch
@@ -10,6 +11,46 @@ from pathlib import Path
 
 
 class QueueUI(unittest.TestCase):
+    def test_quality_selection_remains_legible_while_focused(self):
+        g = runpy.run_path("downloader.pyw")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = tk.Tk()
+            root.attributes("-alpha", 0)
+            app = g["Manager"](root, Path(tmp))
+            try:
+                root.update()
+                box = app.quality
+                self.assertEqual(box.get(), "Up to 1080p")
+                self.assertEqual(
+                    box["values"],
+                    (
+                        "Best available",
+                        "Up to 2160p",
+                        "Up to 1440p",
+                        "Up to 1080p",
+                        "Up to 720p",
+                        "Up to 480p",
+                        "Up to 360p",
+                        "Audio only",
+                    ),
+                )
+                style = ttk.Style(root)
+                state = ("readonly", "focus")
+                for index, value in enumerate(box["values"]):
+                    box.tk.call("ttk::combobox::SelectEntry", box._w, index)
+                    root.update()
+                    self.assertEqual(app.profile.get(), value)
+                    self.assertEqual(box.get(), value)
+                for fg, bg in (
+                    ("foreground", "fieldbackground"),
+                    ("selectforeground", "selectbackground"),
+                ):
+                    self.assertNotEqual(
+                        style.lookup("TCombobox", fg, state), style.lookup("TCombobox", bg, state)
+                    )
+            finally:
+                app.close()
+
     @patch.object(batch, "video_title", return_value="Example")
     @patch.object(batch, "fetch")
     def test_import_edit_reorder_and_continue_after_error(self, mock_fetch, mock_title):

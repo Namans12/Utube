@@ -182,6 +182,14 @@ def configure(root):
     if style.theme_use() != "clam":
         style.theme_use("clam")
     root.option_add("*TCombobox*Listbox.font", ("Segoe UI", 10))
+    root.option_add("*TCombobox*Listbox.foreground", INK)
+    root.option_add("*TCombobox*Listbox.selectForeground", INK)
+    root.option_add("*TCombobox*Listbox.selectBackground", "#dceaff")
+    root.option_add("*TCombobox*Listbox.selectBorderWidth", 1)
+    root.option_add("*TCombobox*Listbox.highlightThickness", px(7))
+    root.option_add("*TCombobox*Listbox.highlightBackground", WHITE)
+    root.option_add("*TCombobox*Listbox.highlightColor", WHITE)
+    style.configure("ComboboxPopdownFrame", bordercolor=LINE)
     for widget in ("TCheckbutton", "TRadiobutton"):
         style.configure(
             widget,
@@ -237,6 +245,7 @@ def configure(root):
     )
     style.map(
         "TCombobox",
+        foreground=[("readonly", INK)],
         fieldbackground=[("readonly", WHITE)],
         selectbackground=[("readonly", WHITE)],
         selectforeground=[("readonly", INK)],

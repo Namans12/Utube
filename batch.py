@@ -11,11 +11,12 @@ from urllib.request import urlopen
 
 import streams as s
 
+DEFAULT_PROFILE = "Up to 1080p"
 PROFILES = (
-    "Up to 1080p",
     "Best available",
     "Up to 2160p",
     "Up to 1440p",
+    DEFAULT_PROFILE,
     "Up to 720p",
     "Up to 480p",
     "Up to 360p",
@@ -29,7 +30,7 @@ class Job:
     url: str
     title: str
     folder: str
-    profile: str = PROFILES[0]
+    profile: str = DEFAULT_PROFILE
     state: str = "Queued"
     exact: dict | None = None
     detail: str = ""
